@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg-grad" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1120" />
+      <stop offset="52%" stop-color="#1E3A8A" />
+      <stop offset="100%" stop-color="#2563EB" />
+    </linearGradient>
+    <linearGradient id="accent-grad" x1="18" y1="16" x2="46" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#60A5FA" />
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded Badge Background -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bg-grad)" />
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" stroke="white" stroke-opacity="0.16" stroke-width="1.5" />
+
+  <!-- Subtle Blockchain Hexagon Frame -->
+  <path
+    d="M32 10L50 20.5V43.5L32 54L14 43.5V20.5L32 10Z"
+    stroke="url(#accent-grad)"
+    stroke-opacity="0.32"
+    stroke-width="2"
+    stroke-linejoin="round"
+  />
+
+  <!-- Crisp Geometric U Monogram -->
+  <path
+    d="M22.5 21V34.5C22.5 40.0228 26.7533 44.5 32 44.5C37.2467 44.5 41.5 40.0228 41.5 34.5V21"
+    stroke="#FFFFFF"
+    stroke-width="6.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Sky-Blue Node Accent -->
+  <circle cx="48" cy="16" r="4.5" fill="#38BDF8" stroke="#0B1120" stroke-width="2" />
+</svg>
