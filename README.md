@@ -1,4 +1,5 @@
 # UKTChain
+
 ### Sistem Pembayaran Uang Kuliah Tunggal (UKT) Berbasis Blockchain Ethereum
 
 ## 1. Deskripsi Proyek
@@ -56,18 +57,18 @@ Mahasiswa memiliki akses untuk menggunakan layanan pembayaran UKT melalui fitur 
 
 Berikut merupakan teknologi yang digunakan dalam pengembangan UKTChain:
 
-| Teknologi | Kegunaan |
-|---|---|
-| React.js | Membangun antarmuka pengguna frontend. |
-| Vite | Menjalankan server pengembangan dan proses build frontend. |
-| JavaScript | Bahasa pemrograman aplikasi. |
-| Tailwind CSS | Mengatur tampilan dan desain antarmuka. |
-| Node.js | Lingkungan eksekusi JavaScript untuk backend. |
-| MetaMask | Menghubungkan wallet pengguna dengan aplikasi blockchain. |
-| Ethers.js | Menghubungkan aplikasi dengan jaringan Ethereum dan Smart Contract. |
-| Ethereum Sepolia | Jaringan testnet untuk pengujian transaksi blockchain. |
-| Smart Contract | Menjalankan fungsi dan aturan transaksi secara otomatis. |
-| IPFS | Menyimpan metadata secara terdistribusi. |
+| Teknologi        | Kegunaan                                                            |
+| ---------------- | ------------------------------------------------------------------- |
+| React.js         | Membangun antarmuka pengguna frontend.                              |
+| Vite             | Menjalankan server pengembangan dan proses build frontend.          |
+| JavaScript       | Bahasa pemrograman aplikasi.                                        |
+| Tailwind CSS     | Mengatur tampilan dan desain antarmuka.                             |
+| Node.js          | Lingkungan eksekusi JavaScript untuk backend.                       |
+| MetaMask         | Menghubungkan wallet pengguna dengan aplikasi blockchain.           |
+| Ethers.js        | Menghubungkan aplikasi dengan jaringan Ethereum dan Smart Contract. |
+| Ethereum Sepolia | Jaringan testnet untuk pengujian transaksi blockchain.              |
+| Smart Contract   | Menjalankan fungsi dan aturan transaksi secara otomatis.            |
+| IPFS             | Menyimpan metadata secara terdistribusi.                            |
 
 ## 5. Struktur Folder Proyek
 
@@ -75,94 +76,95 @@ Berikut merupakan struktur folder utama proyek UKTChain:
 
 ```text
 UKTChain/
+├── .gitignore
+├── README.md
 ├── backend/
 │   ├── node_modules/
 │   ├── .env
+│   ├── .env.example
 │   ├── .gitignore
 │   ├── package-lock.json
 │   ├── package.json
 │   └── server.js
-│
-└── frontend/
-    ├── node_modules/
-    ├── public/
-    │   ├── favicon.svg
-    │   └── icons.svg
-    │
-    ├── src/
-    │   ├── assets/
-    │   │   ├── hero.png
-    │   │   ├── react.svg
-    │   │   └── vite.svg
-    │   │
-    │   ├── components/
-    │   │   ├── CreateInvoice.jsx
-    │   │   ├── InvoiceList.jsx
-    │   │   ├── StudentList.jsx
-    │   │   ├── StudentPayment.jsx
-    │   │   └── WithdrawFunds.jsx
-    │   │
-    │   ├── config/
-    │   │   ├── contractABI.js
-    │   │   └── contractConfig.js
-    │   │
-    │   ├── hooks/
-    │   │   ├── useDashboard.js
-    │   │   └── useWallet.js
-    │   │
-    │   ├── pages/
-    │   │   ├── admin/
-    │   │   │   ├── AdminDashboard.jsx
-    │   │   │   ├── Invoices.jsx
-    │   │   │   ├── RegisterStudent.jsx
-    │   │   │   ├── Student.jsx
-    │   │   │   └── Withdraw.jsx
-    │   │   │
-    │   │   └── mahasiswa/
-    │   │       ├── Payment.jsx
-    │   │       └── StudentDashboard.jsx
-    │   │
-    │   ├── services/
-    │   │   ├── contractService.js
-    │   │   └── walletService.js
-    │   │
-    │   ├── utils/
-    │   │   ├── constants.js
-    │   │   ├── formatters.js
-    │   │   └── validators.js
-    │   │
-    │   ├── App.css
-    │   ├── App.jsx
-    │   ├── index.css
-    │   └── main.jsx
-    │
-    ├── .gitignore
-    ├── eslint.config.js
-    ├── index.html
-    ├── package-lock.json
-    ├── package.json
-    ├── README.md
-    └── vite.config.js
+├── frontend/
+│   ├── dist/
+│   │   ├── assets/
+│   │   │   ├── favicon.svg
+│   │   │   └── icons.svg
+│   │   └── index.html
+│   ├── node_modules/
+│   ├── public/
+│   │   ├── favicon.svg
+│   │   └── icons.svg
+│   ├── src/
+│   │   ├── assets/
+│   │   │   ├── hero.png
+│   │   │   ├── react.svg
+│   │   │   └── vite.svg
+│   │   ├── components/
+│   │   │   ├── CreateInvoice.jsx
+│   │   │   ├── Icons.jsx
+│   │   │   ├── InvoiceList.jsx
+│   │   │   ├── StudentList.jsx
+│   │   │   ├── StudentPayment.jsx
+│   │   │   └── WithdrawFunds.jsx
+│   │   ├── config/
+│   │   │   ├── contractABI.js
+│   │   │   └── contractConfig.js
+│   │   ├── hooks/
+│   │   │   ├── useDashboard.js
+│   │   │   └── useWallet.js
+│   │   ├── pages/
+│   │   │   ├── admin/
+│   │   │   │   ├── AdminDashboard.jsx
+│   │   │   │   ├── Invoices.jsx
+│   │   │   │   ├── RegisterStudent.jsx
+│   │   │   │   ├── Student.jsx
+│   │   │   │   └── Withdraw.jsx
+│   │   │   └── mahasiswa/
+│   │   │       ├── Payment.jsx
+│   │   │       └── StudentDashboard.jsx
+│   │   ├── services/
+│   │   │   ├── contractService.js
+│   │   │   └── walletService.js
+│   │   ├── utils/
+│   │   │   ├── constants.js
+│   │   │   ├── formatters.js
+│   │   │   └── validators.js
+│   │   ├── App.css
+│   │   ├── App.jsx
+│   │   ├── index.css
+│   │   └── main.jsx
+│   ├── .gitignore
+│   ├── eslint.config.js
+│   ├── index.html
+│   ├── package-lock.json
+│   ├── package.json
+│   ├── README.md
+│   └── vite.config.js
+└── smart-contract/
+    └── contract/
+        └── UKTChain.sol
 ```
 
 ### Penjelasan Struktur Folder
 
-| Folder/File | Keterangan |
-|---|---|
-| `backend/` | Menyimpan seluruh kebutuhan aplikasi backend. |
-| `server.js` | File utama untuk menjalankan server backend. |
-| `frontend/` | Menyimpan seluruh kode aplikasi frontend. |
-| `public/` | Menyimpan aset statis frontend. |
-| `src/assets/` | Menyimpan gambar dan aset visual aplikasi. |
-| `src/components/` | Menyimpan komponen antarmuka yang digunakan dalam aplikasi. |
-| `src/config/` | Menyimpan konfigurasi jaringan dan Smart Contract, termasuk ABI. |
-| `src/hooks/` | Menyimpan custom React Hooks untuk pengelolaan wallet dan dashboard. |
-| `src/pages/admin/` | Menyimpan halaman khusus administrator. |
-| `src/pages/mahasiswa/` | Menyimpan halaman khusus mahasiswa. |
-| `src/services/` | Menyimpan layanan komunikasi dengan Smart Contract dan MetaMask. |
-| `src/utils/` | Menyimpan fungsi bantuan, konstanta, formatter, dan validator. |
-| `App.jsx` | Komponen utama yang mengatur alur aplikasi dan tampilan berdasarkan role pengguna. |
-| `main.jsx` | Titik masuk utama aplikasi React. |
+| Folder/File            | Keterangan                                                                         |
+| ---------------------- | ---------------------------------------------------------------------------------- |
+| `backend/`             | Menyimpan seluruh kebutuhan aplikasi backend.                                      |
+| `server.js`            | File utama untuk menjalankan server backend.                                       |
+| `frontend/`            | Menyimpan seluruh kode aplikasi frontend.                                          |
+| `public/`              | Menyimpan aset statis frontend.                                                    |
+| `src/assets/`          | Menyimpan gambar dan aset visual aplikasi.                                         |
+| `src/components/`      | Menyimpan komponen antarmuka yang digunakan dalam aplikasi.                        |
+| `src/config/`          | Menyimpan konfigurasi jaringan dan Smart Contract, termasuk ABI.                   |
+| `src/hooks/`           | Menyimpan custom React Hooks untuk pengelolaan wallet dan dashboard.               |
+| `src/pages/admin/`     | Menyimpan halaman khusus administrator.                                            |
+| `src/pages/mahasiswa/` | Menyimpan halaman khusus mahasiswa.                                                |
+| `src/services/`        | Menyimpan layanan komunikasi dengan Smart Contract dan MetaMask.                   |
+| `src/utils/`           | Menyimpan fungsi bantuan, konstanta, formatter, dan validator.                     |
+| `App.jsx`              | Komponen utama yang mengatur alur aplikasi dan tampilan berdasarkan role pengguna. |
+| `main.jsx`             | Titik masuk utama aplikasi React.                                                  |
 
 ## 6. Persyaratan Sistem
 
@@ -483,17 +485,17 @@ Vite akan menampilkan alamat lokal untuk mengakses hasil build.
 
 ## 12. Pemecahan Masalah (Troubleshooting)
 
-| Permasalahan | Solusi |
-|---|---|
-| MetaMask tidak terdeteksi | Pastikan ekstensi MetaMask sudah terpasang dan aktif. |
-| Jaringan blockchain tidak sesuai | Pilih Ethereum Sepolia pada MetaMask. |
-| Wallet belum terdaftar | Hubungi administrator untuk melakukan registrasi wallet. |
-| Administrator tidak terdeteksi | Pastikan wallet yang digunakan merupakan wallet administrator pada Smart Contract. |
-| Gagal membaca Smart Contract | Periksa koneksi internet, alamat kontrak, ABI, dan konfigurasi jaringan. |
-| Transaksi gagal | Periksa saldo ETH Sepolia, biaya gas, dan informasi transaksi pada MetaMask. |
-| Frontend tidak dapat dijalankan | Periksa instalasi dependensi dan jalankan kembali `npm install`. |
-| Backend tidak dapat diakses | Pastikan backend berjalan dan konfigurasi alamat API sudah benar. |
-| Build menampilkan peringatan ukuran file | Periksa ukuran bundle dan pertimbangkan optimasi code splitting jika diperlukan. |
+| Permasalahan                             | Solusi                                                                             |
+| ---------------------------------------- | ---------------------------------------------------------------------------------- |
+| MetaMask tidak terdeteksi                | Pastikan ekstensi MetaMask sudah terpasang dan aktif.                              |
+| Jaringan blockchain tidak sesuai         | Pilih Ethereum Sepolia pada MetaMask.                                              |
+| Wallet belum terdaftar                   | Hubungi administrator untuk melakukan registrasi wallet.                           |
+| Administrator tidak terdeteksi           | Pastikan wallet yang digunakan merupakan wallet administrator pada Smart Contract. |
+| Gagal membaca Smart Contract             | Periksa koneksi internet, alamat kontrak, ABI, dan konfigurasi jaringan.           |
+| Transaksi gagal                          | Periksa saldo ETH Sepolia, biaya gas, dan informasi transaksi pada MetaMask.       |
+| Frontend tidak dapat dijalankan          | Periksa instalasi dependensi dan jalankan kembali `npm install`.                   |
+| Backend tidak dapat diakses              | Pastikan backend berjalan dan konfigurasi alamat API sudah benar.                  |
+| Build menampilkan peringatan ukuran file | Periksa ukuran bundle dan pertimbangkan optimasi code splitting jika diperlukan.   |
 
 ## 13. Keamanan dan Hal yang Perlu Diperhatikan
 
@@ -526,6 +528,6 @@ Informasi lisensi dapat ditambahkan sesuai ketentuan distribusi dan kepemilikan 
 ---
 
 **UKTChain**  
-*Sistem Pembayaran Uang Kuliah Tunggal Berbasis Blockchain Ethereum.*
+_Sistem Pembayaran Uang Kuliah Tunggal Berbasis Blockchain Ethereum._
 
 Menggunakan Ethereum Sepolia Testnet untuk pengujian transaksi.
