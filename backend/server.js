@@ -3,18 +3,31 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const multer = require("multer");
+const { PinataSDK } = require("pinata");
 
 const app = express();
 
+const PORT = process.env.PORT || 5000;
+const PINATA_JWT = process.env.PINATA_JWT;
+
+if (!PINATA_JWT) {
+  throw new Error("PINATA_JWT belum dikonfigurasi.");
+}
+
+// Inisialisasi Pinata
+const pinata = new PinataSDK({
+  pinataJwt: PINATA_JWT,
+});
+
 app.use(
   cors({
-    origin: ["http://localhost:5173", process.env.FRONTEND_URL].filter(Boolean),
+    origin: "http://localhost:5173",
   }),
 );
 
 app.use(express.json());
 
-// Penyimpanan sementara file
+// Upload sementara di memori
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
@@ -22,14 +35,23 @@ const upload = multer({
   },
 });
 
-// Endpoint pemeriksaan backend
+// Pemeriksaan backend
 app.get("/", (req, res) => {
   res.json({
+    success: true,
     message: "UKTChain Backend aktif",
   });
 });
 
-// Endpoint upload IPFS Pinata
+// Pemeriksaan kesehatan backend
+app.get("/api/health", (req, res) => {
+  res.json({
+    success: true,
+    message: "Backend siap.",
+  });
+});
+
+// Upload dokumen ke Public IPFS
 app.post("/api/upload", upload.single("file"), async (req, res) => {
   try {
     if (!req.file) {
@@ -39,58 +61,45 @@ app.post("/api/upload", upload.single("file"), async (req, res) => {
       });
     }
 
-    if (!process.env.PINATA_JWT) {
-      throw new Error("PINATA_JWT belum dikonfigurasi.");
-    }
+    const allowedTypes = ["application/pdf", "image/png", "image/jpeg"];
 
-    const formData = new FormData();
-
-    const fileBlob = new Blob([req.file.buffer], { type: req.file.mimetype });
-
-    formData.append("file", fileBlob, req.file.originalname);
-
-    const response = await fetch("https://uploads.pinata.cloud/v3/files", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${process.env.PINATA_JWT}`,
-      },
-      body: formData,
-    });
-
-    const result = await response.json();
-
-    if (!response.ok) {
-      console.error("Pinata error:", result);
-
-      return res.status(response.status).json({
+    if (!allowedTypes.includes(req.file.mimetype)) {
+      return res.status(400).json({
         success: false,
-        message: "Upload ke Pinata gagal.",
+        message: "Format file harus PDF, PNG, atau JPG.",
       });
     }
 
-    const cid = result.data?.cid;
+    const file = new File([req.file.buffer], req.file.originalname, {
+      type: req.file.mimetype,
+    });
+
+    const result = await pinata.upload.public.file(file);
+
+    const cid = result.cid;
 
     if (!cid) {
-      throw new Error("CID tidak ditemukan dari respons Pinata.");
+      throw new Error("CID tidak ditemukan.");
     }
+
+    const url = `https://dweb.link/ipfs/${cid}`;
 
     return res.status(200).json({
       success: true,
-      message: "File berhasil diunggah ke IPFS.",
-      cid: cid,
+      message: "Dokumen berhasil diunggah ke Public IPFS.",
+      cid,
+      url,
     });
   } catch (error) {
-    console.error("Upload error:", error.message);
+    console.error("Upload IPFS gagal:", error);
 
     return res.status(500).json({
       success: false,
-      message: error.message || "Terjadi kesalahan server.",
+      message: "Gagal mengunggah dokumen ke IPFS.",
     });
   }
 });
 
-const PORT = process.env.PORT || 5000;
-
 app.listen(PORT, () => {
-  console.log(`UKTChain Backend berjalan di port ${PORT}`);
+  console.log(`UKTChain Backend berjalan di http://localhost:${PORT}`);
 });

@@ -4,27 +4,60 @@ import { CONTRACT_ADDRESS } from "../config/contractConfig";
 import { UKTCHAIN_ABI } from "../config/contractABI";
 
 import {
-	NETWORK_CHAIN_ID,
-	MAX_FILE_SIZE,
-	ALLOWED_FILE_TYPES,
-	ERROR_MESSAGES,
+  NETWORK_CHAIN_ID,
+  MAX_FILE_SIZE,
+  ALLOWED_FILE_TYPES,
+  ERROR_MESSAGES,
 } from "../utils/constants";
 
 import {
-	validateStudentId,
-	validateAmount,
-	validateSemester,
-	validateWalletAddress,
+  validateStudentId,
+  validateAmount,
+  validateSemester,
+  validateWalletAddress,
 } from "../utils/validators";
+
+// =============================================
+// KONFIGURASI IPFS
+// =============================================
+
+const BACKEND_URL = "http://localhost:5000";
+const IPFS_GATEWAY = "https://dweb.link/ipfs/";
+
+// =============================================
+// HELPER PENANGANAN ERROR
+// =============================================
+
+function getErrorMessage(error, fallback = "Terjadi kesalahan.") {
+  return (
+    error?.reason ||
+    error?.shortMessage ||
+    error?.info?.error?.message ||
+    error?.message ||
+    fallback
+  );
+}
 
 // =============================================
 // HELPER VALIDASI
 // =============================================
 
 function checkValidation(validation) {
-	if (!validation.valid) {
-		throw new Error(validation.message);
-	}
+  if (!validation.valid) {
+    throw new Error(validation.message);
+  }
+}
+
+// =============================================
+// HELPER FORMAT URL IPFS
+// =============================================
+
+export function getIPFSUrl(cid) {
+  if (!cid || typeof cid !== "string" || !cid.trim()) {
+    throw new Error("CID IPFS tidak valid.");
+  }
+
+  return `${IPFS_GATEWAY}${encodeURIComponent(cid.trim())}`;
 }
 
 // =============================================
@@ -32,33 +65,37 @@ function checkValidation(validation) {
 // =============================================
 
 export async function getContract(readOnly = false) {
-	if (!window.ethereum) {
-		throw new Error(ERROR_MESSAGES.WALLET_NOT_FOUND);
-	}
+  if (!window.ethereum) {
+    throw new Error(ERROR_MESSAGES.WALLET_NOT_FOUND);
+  }
 
-	const provider = new BrowserProvider(window.ethereum);
+  const provider = new BrowserProvider(window.ethereum);
 
-	const network = await provider.getNetwork();
+  // Memeriksa jaringan blockchain
+  const network = await provider.getNetwork();
 
-	if (Number(network.chainId) !== NETWORK_CHAIN_ID) {
-		throw new Error(ERROR_MESSAGES.WRONG_NETWORK);
-	}
+  if (Number(network.chainId) !== NETWORK_CHAIN_ID) {
+    throw new Error(ERROR_MESSAGES.WRONG_NETWORK);
+  }
 
-	const code = await provider.getCode(CONTRACT_ADDRESS);
+  // Memeriksa keberadaan Smart Contract
+  const code = await provider.getCode(CONTRACT_ADDRESS);
 
-	if (code === "0x") {
-		throw new Error(
-			"Smart Contract tidak ditemukan pada alamat ini di Sepolia.",
-		);
-	}
+  if (code === "0x") {
+    throw new Error(
+      "Smart Contract tidak ditemukan pada alamat ini di Sepolia.",
+    );
+  }
 
-	if (readOnly) {
-		return new Contract(CONTRACT_ADDRESS, UKTCHAIN_ABI, provider);
-	}
+  // Koneksi read-only
+  if (readOnly) {
+    return new Contract(CONTRACT_ADDRESS, UKTCHAIN_ABI, provider);
+  }
 
-	const signer = await provider.getSigner();
+  // Koneksi menggunakan signer MetaMask
+  const signer = await provider.getSigner();
 
-	return new Contract(CONTRACT_ADDRESS, UKTCHAIN_ABI, signer);
+  return new Contract(CONTRACT_ADDRESS, UKTCHAIN_ABI, signer);
 }
 
 // =============================================
@@ -66,11 +103,11 @@ export async function getContract(readOnly = false) {
 // =============================================
 
 export async function getAllStudentIds() {
-	const contract = await getContract(true);
+  const contract = await getContract(true);
 
-	const studentIds = await contract.getStudentIds();
+  const studentIds = await contract.getStudentIds();
 
-	return studentIds.map((id) => id.toString());
+  return studentIds.map((id) => id.toString());
 }
 
 // =============================================
@@ -78,17 +115,17 @@ export async function getAllStudentIds() {
 // =============================================
 
 export async function getStudentById(studentId) {
-	checkValidation(validateStudentId(studentId));
+  checkValidation(validateStudentId(studentId));
 
-	const contract = await getContract(true);
+  const contract = await getContract(true);
 
-	const student = await contract.students(BigInt(studentId));
+  const student = await contract.students(BigInt(studentId));
 
-	return {
-		studentId: student.studentId.toString(),
-		walletAddress: student.walletAddress,
-		isRegistered: student.isRegistered,
-	};
+  return {
+    studentId: student.studentId.toString(),
+    walletAddress: student.walletAddress,
+    isRegistered: student.isRegistered,
+  };
 }
 
 // =============================================
@@ -96,34 +133,35 @@ export async function getStudentById(studentId) {
 // =============================================
 
 export async function registerStudent(studentId, walletAddress) {
-	checkValidation(validateStudentId(studentId));
+  checkValidation(validateStudentId(studentId));
+  checkValidation(validateWalletAddress(walletAddress));
 
-	checkValidation(validateWalletAddress(walletAddress));
+  const contract = await getContract(false);
 
-	const contract = await getContract(false);
+  // Memastikan wallet adalah admin
+  const signerAddress = await contract.runner.getAddress();
+  const adminAddress = await contract.admin();
 
-	const signerAddress = await contract.runner.getAddress();
-	const adminAddress = await contract.admin();
+  if (signerAddress.toLowerCase() !== adminAddress.toLowerCase()) {
+    throw new Error("Wallet yang digunakan bukan admin.");
+  }
 
-	if (signerAddress.toLowerCase() !== adminAddress.toLowerCase()) {
-		throw new Error("Wallet yang digunakan bukan admin.");
-	}
+  // Mengirim transaksi registrasi
+  const transaction = await contract.registerStudent(
+    BigInt(studentId),
+    walletAddress,
+  );
 
-	const transaction = await contract.registerStudent(
-		BigInt(studentId),
-		walletAddress,
-	);
+  const receipt = await transaction.wait();
 
-	const receipt = await transaction.wait();
+  if (!receipt || receipt.status !== 1) {
+    throw new Error("Transaksi registrasi mahasiswa gagal.");
+  }
 
-	if (receipt.status !== 1) {
-		throw new Error("Transaksi registrasi mahasiswa gagal.");
-	}
-
-	return {
-		transactionHash: receipt.hash,
-		status: receipt.status,
-	};
+  return {
+    transactionHash: receipt.hash,
+    status: receipt.status,
+  };
 }
 
 // =============================================
@@ -131,61 +169,67 @@ export async function registerStudent(studentId, walletAddress) {
 // =============================================
 
 export async function createInvoice(studentId, amount, semester, metadataCID) {
-	checkValidation(validateStudentId(studentId));
-	checkValidation(validateAmount(amount));
-	checkValidation(validateSemester(semester));
+  checkValidation(validateStudentId(studentId));
+  checkValidation(validateAmount(amount));
+  checkValidation(validateSemester(semester));
 
-	if (!metadataCID || !metadataCID.trim()) {
-		throw new Error("CID metadata tidak boleh kosong.");
-	}
+  if (!metadataCID || typeof metadataCID !== "string" || !metadataCID.trim()) {
+    throw new Error("CID metadata tidak boleh kosong.");
+  }
 
-	const contract = await getContract(false);
+  const contract = await getContract(false);
 
-	// Memastikan wallet adalah admin
-	const signerAddress = await contract.runner.getAddress();
-	const adminAddress = await contract.admin();
+  // Memastikan wallet adalah admin
+  const signerAddress = await contract.runner.getAddress();
+  const adminAddress = await contract.admin();
 
-	if (signerAddress.toLowerCase() !== adminAddress.toLowerCase()) {
-		throw new Error("Hanya admin yang dapat membuat tagihan.");
-	}
+  if (signerAddress.toLowerCase() !== adminAddress.toLowerCase()) {
+    throw new Error("Hanya admin yang dapat membuat tagihan.");
+  }
 
-	// Memastikan mahasiswa sudah terdaftar
-	const student = await contract.students(BigInt(studentId));
+  // Memastikan mahasiswa sudah terdaftar
+  const student = await contract.students(BigInt(studentId));
 
-	if (!student.isRegistered) {
-		throw new Error("Mahasiswa belum terdaftar.");
-	}
+  if (!student.isRegistered) {
+    throw new Error("Mahasiswa belum terdaftar.");
+  }
 
-	// Mengirim transaksi
-	const transaction = await contract.createInvoice(
-		BigInt(studentId),
-		BigInt(amount),
-		BigInt(semester),
-		metadataCID.trim(),
-	);
+  // Mengirim transaksi
+  const transaction = await contract.createInvoice(
+    BigInt(studentId),
+    BigInt(amount),
+    BigInt(semester),
+    metadataCID.trim(),
+  );
 
-	const receipt = await transaction.wait();
+  const receipt = await transaction.wait();
 
-	if (receipt.status !== 1) {
-		throw new Error("Transaksi pembuatan tagihan gagal.");
-	}
+  if (!receipt || receipt.status !== 1) {
+    throw new Error("Transaksi pembuatan tagihan gagal.");
+  }
 
-	// Mengambil ID invoice dari event
-	const event = receipt.logs
-		.map((log) => {
-			try {
-				return contract.interface.parseLog(log);
-			} catch {
-				return null;
-			}
-		})
-		.find((log) => log?.name === "InvoiceCreated");
+  // Mengambil ID invoice dari event
+  const event = receipt.logs
+    .map((log) => {
+      try {
+        return contract.interface.parseLog(log);
+      } catch {
+        return null;
+      }
+    })
+    .find((log) => log?.name === "InvoiceCreated");
 
-	return {
-		transactionHash: receipt.hash,
-		invoiceId: event?.args.invoiceId.toString() ?? null,
-		status: receipt.status,
-	};
+  if (!event) {
+    throw new Error(
+      "Transaksi berhasil, tetapi event InvoiceCreated tidak ditemukan.",
+    );
+  }
+
+  return {
+    transactionHash: receipt.hash,
+    invoiceId: event.args.invoiceId.toString(),
+    status: receipt.status,
+  };
 }
 
 // =============================================
@@ -193,15 +237,15 @@ export async function createInvoice(studentId, amount, semester, metadataCID) {
 // =============================================
 
 function formatInvoiceData(invoice) {
-	return {
-		invoiceId: invoice.invoiceId.toString(),
-		studentId: invoice.studentId.toString(),
-		amountWei: invoice.amount.toString(),
-		amountEth: formatEther(invoice.amount),
-		semester: invoice.semester.toString(),
-		metadataCID: invoice.metadataCID,
-		isPaid: invoice.isPaid,
-	};
+  return {
+    invoiceId: invoice.invoiceId.toString(),
+    studentId: invoice.studentId.toString(),
+    amountWei: invoice.amount.toString(),
+    amountEth: formatEther(invoice.amount),
+    semester: invoice.semester.toString(),
+    metadataCID: invoice.metadataCID,
+    isPaid: invoice.isPaid,
+  };
 }
 
 // =============================================
@@ -209,19 +253,19 @@ function formatInvoiceData(invoice) {
 // =============================================
 
 export async function getAllInvoices() {
-	const contract = await getContract(true);
+  const contract = await getContract(true);
 
-	const invoiceIds = await contract.getInvoiceIds();
+  const invoiceIds = await contract.getInvoiceIds();
 
-	const invoiceData = await Promise.all(
-		invoiceIds.map(async (id) => {
-			const invoice = await contract.invoices(id);
+  const invoiceData = await Promise.all(
+    invoiceIds.map(async (id) => {
+      const invoice = await contract.invoices(id);
 
-			return formatInvoiceData(invoice);
-		}),
-	);
+      return formatInvoiceData(invoice);
+    }),
+  );
 
-	return invoiceData;
+  return invoiceData;
 }
 
 // =============================================
@@ -229,44 +273,46 @@ export async function getAllInvoices() {
 // =============================================
 
 export async function getInvoicesByStudentWallet(walletAddress) {
-	if (!walletAddress) {
-		throw new Error("Alamat wallet tidak ditemukan.");
-	}
+  if (!walletAddress) {
+    throw new Error("Alamat wallet tidak ditemukan.");
+  }
 
-	checkValidation(validateWalletAddress(walletAddress));
+  checkValidation(validateWalletAddress(walletAddress));
 
-	const contract = await getContract(true);
+  const contract = await getContract(true);
 
-	const studentIds = await contract.getStudentIds();
+  const studentIds = await contract.getStudentIds();
 
-	let registeredStudent = null;
+  let registeredStudent = null;
 
-	for (const id of studentIds) {
-		const student = await contract.students(id);
+  // Mencari mahasiswa berdasarkan alamat wallet
+  for (const id of studentIds) {
+    const student = await contract.students(id);
 
-		if (student.walletAddress.toLowerCase() === walletAddress.toLowerCase()) {
-			registeredStudent = student.studentId.toString();
-			break;
-		}
-	}
+    if (student.walletAddress.toLowerCase() === walletAddress.toLowerCase()) {
+      registeredStudent = student.studentId.toString();
+      break;
+    }
+  }
 
-	if (!registeredStudent) {
-		throw new Error("Wallet belum terdaftar sebagai mahasiswa.");
-	}
+  if (!registeredStudent) {
+    throw new Error("Wallet belum terdaftar sebagai mahasiswa.");
+  }
 
-	const invoiceIds = await contract.getInvoiceIds();
+  // Mengambil seluruh invoice
+  const invoiceIds = await contract.getInvoiceIds();
 
-	const studentInvoices = [];
+  const studentInvoices = [];
 
-	for (const id of invoiceIds) {
-		const invoice = await contract.invoices(id);
+  for (const id of invoiceIds) {
+    const invoice = await contract.invoices(id);
 
-		if (invoice.studentId.toString() === registeredStudent) {
-			studentInvoices.push(formatInvoiceData(invoice));
-		}
-	}
+    if (invoice.studentId.toString() === registeredStudent) {
+      studentInvoices.push(formatInvoiceData(invoice));
+    }
+  }
 
-	return studentInvoices;
+  return studentInvoices;
 }
 
 // =============================================
@@ -274,82 +320,77 @@ export async function getInvoicesByStudentWallet(walletAddress) {
 // =============================================
 
 export async function payInvoice(invoiceId) {
-	try {
-		if (!/^[1-9]\d*$/.test(String(invoiceId))) {
-			throw new Error("ID tagihan tidak valid.");
-		}
+  try {
+    // Validasi ID invoice
+    if (!/^[1-9]\d*$/.test(String(invoiceId))) {
+      throw new Error("ID tagihan tidak valid.");
+    }
 
-		const contract = await getContract(false);
+    const contract = await getContract(false);
 
-		// Mengambil wallet mahasiswa
-		const signerAddress = await contract.runner.getAddress();
+    // Mengambil wallet mahasiswa
+    const signerAddress = await contract.runner.getAddress();
 
-		const id = BigInt(invoiceId);
+    const id = BigInt(invoiceId);
 
-		// Memeriksa ID invoice
-		const invoiceCount = await contract.invoiceCount();
+    // Memeriksa ID invoice
+    const invoiceCount = await contract.invoiceCount();
 
-		if (id <= 0n || id > invoiceCount) {
-			throw new Error("Invoice tidak ditemukan.");
-		}
+    if (id <= 0n || id > invoiceCount) {
+      throw new Error("Invoice tidak ditemukan.");
+    }
 
-		// Mengambil data invoice
-		const invoice = await contract.invoices(id);
+    // Mengambil data invoice
+    const invoice = await contract.invoices(id);
 
-		if (invoice.isPaid) {
-			throw new Error("Tagihan sudah dibayar.");
-		}
+    if (invoice.isPaid) {
+      throw new Error("Tagihan sudah dibayar.");
+    }
 
-		// Memeriksa kepemilikan invoice
-		const student = await contract.students(invoice.studentId);
+    // Memeriksa kepemilikan invoice
+    const student = await contract.students(invoice.studentId);
 
-		if (student.walletAddress.toLowerCase() !== signerAddress.toLowerCase()) {
-			throw new Error("Wallet MetaMask bukan pemilik tagihan ini.");
-		}
+    if (student.walletAddress.toLowerCase() !== signerAddress.toLowerCase()) {
+      throw new Error("Wallet MetaMask bukan pemilik tagihan ini.");
+    }
 
-		// Memeriksa saldo mahasiswa
-		const provider = contract.runner.provider;
+    // Memeriksa saldo mahasiswa
+    const provider = contract.runner.provider;
 
-		const balance = await provider.getBalance(signerAddress);
+    const balance = await provider.getBalance(signerAddress);
 
-		const paymentAmount = invoice.amount;
+    const paymentAmount = invoice.amount;
 
-		if (balance < paymentAmount) {
-			throw new Error("Saldo Sepolia ETH tidak mencukupi untuk pembayaran.");
-		}
+    if (balance < paymentAmount) {
+      throw new Error("Saldo Sepolia ETH tidak mencukupi untuk pembayaran.");
+    }
 
-		// Simulasi transaksi
-		await contract.payInvoice.staticCall(id, {
-			value: paymentAmount,
-		});
+    // Simulasi transaksi sebelum dikirim
+    await contract.payInvoice.staticCall(id, {
+      value: paymentAmount,
+    });
 
-		// Mengirim pembayaran
-		const transaction = await contract.payInvoice(id, {
-			value: paymentAmount,
-		});
+    // Mengirim pembayaran
+    const transaction = await contract.payInvoice(id, {
+      value: paymentAmount,
+    });
 
-		const receipt = await transaction.wait();
+    const receipt = await transaction.wait();
 
-		if (receipt.status !== 1) {
-			throw new Error("Transaksi pembayaran gagal.");
-		}
+    if (!receipt || receipt.status !== 1) {
+      throw new Error("Transaksi pembayaran gagal.");
+    }
 
-		return {
-			invoiceId: id.toString(),
-			transactionHash: receipt.hash,
-			status: receipt.status,
-		};
-	} catch (error) {
-		console.error("PAYMENT ERROR:", error);
+    return {
+      invoiceId: id.toString(),
+      transactionHash: receipt.hash,
+      status: receipt.status,
+    };
+  } catch (error) {
+    console.error("PAYMENT ERROR:", error);
 
-		throw new Error(
-			error.reason ||
-				error.shortMessage ||
-				error.info?.error?.message ||
-				error.message ||
-				"Pembayaran UKT gagal.",
-		);
-	}
+    throw new Error(getErrorMessage(error, "Pembayaran UKT gagal."));
+  }
 }
 
 // =============================================
@@ -357,46 +398,59 @@ export async function payInvoice(invoiceId) {
 // =============================================
 
 export async function uploadFileToIPFS(file) {
-	if (!file) {
-		throw new Error(ERROR_MESSAGES.FILE_REQUIRED);
-	}
+  if (!file) {
+    throw new Error(ERROR_MESSAGES.FILE_REQUIRED);
+  }
 
-	// Memeriksa ukuran file
-	if (file.size > MAX_FILE_SIZE) {
-		throw new Error(ERROR_MESSAGES.FILE_TOO_LARGE);
-	}
+  // Memeriksa ukuran file
+  if (file.size > MAX_FILE_SIZE) {
+    throw new Error(ERROR_MESSAGES.FILE_TOO_LARGE);
+  }
 
-	// Memeriksa tipe file
-	if (!ALLOWED_FILE_TYPES.includes(file.type)) {
-		throw new Error("Format file tidak diizinkan. Gunakan PDF, PNG, atau JPG.");
-	}
+  // Memeriksa tipe file
+  if (!ALLOWED_FILE_TYPES.includes(file.type)) {
+    throw new Error("Format file tidak diizinkan. Gunakan PDF, PNG, atau JPG.");
+  }
 
-	const formData = new FormData();
+  const formData = new FormData();
 
-	formData.append("file", file);
+  formData.append("file", file);
 
-	const response = await fetch("http://localhost:5000/api/upload", {
-		method: "POST",
-		body: formData,
-	});
+  let response;
 
-	let result;
+  try {
+    // Mengirim file ke backend
+    response = await fetch(`${BACKEND_URL}/api/upload`, {
+      method: "POST",
+      body: formData,
+    });
+  } catch {
+    throw new Error(
+      "Backend tidak dapat dihubungi. Pastikan server backend berjalan.",
+    );
+  }
 
-	try {
-		result = await response.json();
-	} catch {
-		throw new Error(ERROR_MESSAGES.UPLOAD_FAILED);
-	}
+  // Membaca respons backend
+  let result;
 
-	if (!response.ok || !result.success) {
-		throw new Error(result.message || ERROR_MESSAGES.UPLOAD_FAILED);
-	}
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error(ERROR_MESSAGES.UPLOAD_FAILED);
+  }
 
-	if (!result.cid) {
-		throw new Error("CID tidak ditemukan dari respons backend.");
-	}
+  // Memeriksa status upload
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || ERROR_MESSAGES.UPLOAD_FAILED);
+  }
 
-	return result.cid;
+  // Memastikan CID tersedia
+  if (!result.cid || typeof result.cid !== "string" || !result.cid.trim()) {
+    throw new Error("CID tidak ditemukan dari respons backend.");
+  }
+
+  // Mengembalikan CID untuk disimpan ke Smart Contract
+  return result.cid.trim();
 }
 
 // =============================================
@@ -404,13 +458,13 @@ export async function uploadFileToIPFS(file) {
 // =============================================
 
 export async function checkStudentRegistered(studentId) {
-	checkValidation(validateStudentId(studentId));
+  checkValidation(validateStudentId(studentId));
 
-	const contract = await getContract(true);
+  const contract = await getContract(true);
 
-	const student = await contract.students(BigInt(studentId));
+  const student = await contract.students(BigInt(studentId));
 
-	return student.isRegistered;
+  return student.isRegistered;
 }
 
 // =============================================
@@ -418,14 +472,14 @@ export async function checkStudentRegistered(studentId) {
 // =============================================
 
 export async function getAvailableFunds() {
-	const contract = await getContract(true);
+  const contract = await getContract(true);
 
-	const funds = await contract.fundsAvailable();
+  const funds = await contract.fundsAvailable();
 
-	return {
-		amountWei: funds.toString(),
-		amountEth: formatEther(funds),
-	};
+  return {
+    amountWei: funds.toString(),
+    amountEth: formatEther(funds),
+  };
 }
 
 // =============================================
@@ -433,39 +487,39 @@ export async function getAvailableFunds() {
 // =============================================
 
 export async function withdrawFunds() {
-	const contract = await getContract(false);
+  const contract = await getContract(false);
 
-	// Memeriksa wallet admin
-	const signerAddress = await contract.runner.getAddress();
-	const adminAddress = await contract.admin();
+  // Memeriksa wallet admin
+  const signerAddress = await contract.runner.getAddress();
+  const adminAddress = await contract.admin();
 
-	if (signerAddress.toLowerCase() !== adminAddress.toLowerCase()) {
-		throw new Error("Hanya admin yang dapat menarik dana.");
-	}
+  if (signerAddress.toLowerCase() !== adminAddress.toLowerCase()) {
+    throw new Error("Hanya admin yang dapat menarik dana.");
+  }
 
-	// Mengambil saldo tersedia
-	const funds = await contract.fundsAvailable();
+  // Mengambil saldo tersedia
+  const funds = await contract.fundsAvailable();
 
-	if (funds <= 0n) {
-		throw new Error("Tidak ada dana untuk ditarik.");
-	}
+  if (funds <= 0n) {
+    throw new Error("Tidak ada dana untuk ditarik.");
+  }
 
-	// Simulasi transaksi
-	await contract.withdrawFunds.staticCall();
+  // Simulasi transaksi
+  await contract.withdrawFunds.staticCall();
 
-	// Mengirim transaksi
-	const transaction = await contract.withdrawFunds();
+  // Mengirim transaksi
+  const transaction = await contract.withdrawFunds();
 
-	const receipt = await transaction.wait();
+  const receipt = await transaction.wait();
 
-	if (receipt.status !== 1) {
-		throw new Error("Penarikan dana gagal.");
-	}
+  if (!receipt || receipt.status !== 1) {
+    throw new Error("Penarikan dana gagal.");
+  }
 
-	return {
-		amountWei: funds.toString(),
-		amountEth: formatEther(funds),
-		transactionHash: receipt.hash,
-		status: receipt.status,
-	};
+  return {
+    amountWei: funds.toString(),
+    amountEth: formatEther(funds),
+    transactionHash: receipt.hash,
+    status: receipt.status,
+  };
 }
